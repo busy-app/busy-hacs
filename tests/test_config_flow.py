@@ -101,6 +101,25 @@ async def test_a_bar_with_its_http_api_off_is_refused_by_name(
     assert refused["reason"] == "http_api_disabled"
 
 
+async def test_a_bar_over_usb_pairs_with_its_wifi_access_off(
+    hass, bars, busy_network, no_setup
+) -> None:
+    """
+    The access mode is the Wi-Fi setting. Over USB the bar takes a request
+    without a key whatever the mode says, so a bar plugged into this
+    machine pairs with its Wi-Fi access switched off.
+    """
+    bars[PROD_HOST] = FakeBar(mode="disabled", usb=True)
+
+    started = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=announcement()
+    )
+    confirmed = await hass.config_entries.flow.async_configure(started["flow_id"], {})
+
+    assert confirmed["type"] is FlowResultType.CREATE_ENTRY
+    assert confirmed["data"][CONF_TOKEN]
+
+
 async def test_an_announcement_moves_a_configured_bar_to_its_new_address(
     hass, prod_entry, bars, discovered, busy_network, no_setup
 ) -> None:

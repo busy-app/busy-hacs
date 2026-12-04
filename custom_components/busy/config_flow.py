@@ -41,9 +41,14 @@ async def _async_mint(client: AsyncBusyBar, name: str) -> tuple[str | None, str]
     mode has to be read, and a refusal alone cannot be told from "needs a
     key". A bar that does not answer at all is the same thing seen from
     further away.
+
+    The mode is the Wi-Fi setting only: over USB the bar takes requests
+    without a key whatever it says, so it is not read there.
     """
     try:
-        if (await client.access()).mode == "disabled":
+        if (await client.transport()).type != "usb" and (
+            await client.access()
+        ).mode == "disabled":
             return None, "http_api_disabled"
     except BusyBarRequestError:
         return None, "http_api_disabled"

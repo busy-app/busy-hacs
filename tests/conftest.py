@@ -88,6 +88,7 @@ class FakeBar:
         http_api: bool = True,
         password: str | None = None,
         mode: str | None = None,
+        usb: bool = False,
     ) -> None:
         self.device_id = device_id
         self.bar_name = name
@@ -99,6 +100,9 @@ class FakeBar:
         # A password means a key.
         self.password = password
         self.mode = mode or ("key" if password is not None else "enabled")
+        # Reached over its USB link, where the mode above does not apply:
+        # the firmware lets a request without a token through.
+        self.usb = usb
         # What the client was built with, the tokens the bar honours (only
         # looked at behind a key), and the ones revoked.
         self.token: str | None = None
@@ -131,6 +135,8 @@ class FakeBar:
         What the bar does with a request: nothing when it is open, a refusal
         when it is behind a key and the token is not one it knows.
         """
+        if self.usb and self.token is None:
+            return
         if self.mode == "disabled":
             self._refuse()
         if self.mode == "key" and self.token not in {*self.valid_tokens, self.password}:
@@ -138,16 +144,21 @@ class FakeBar:
 
     async def access_token_mint(self, name: str) -> Any:
         self._refuse_if_off()
-        if self.mode == "disabled":
-            self._refuse()
-        if self.mode == "key" and self.token != self.password:
-            self._refuse()
+        if not self.usb or self.token is not None:
+            if self.mode == "disabled":
+                self._refuse()
+            if self.mode == "key" and self.token != self.password:
+                self._refuse()
         self.minted = name
         return MagicMock(token=f"token-for-{self.device_id}", short_id="abcd")
 
     async def access(self) -> Any:
         self._refuse_if_off()
         return types.HttpAccessInfo(mode=self.mode)
+
+    async def transport(self) -> Any:
+        self._refuse_if_off()
+        return types.NetworkInterfaceInfo(type="usb" if self.usb else "wifi")
 
     async def access_tokens_list(self) -> Any:
         self._refuse_if_off()
