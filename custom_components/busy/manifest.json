@@ -19,7 +19,7 @@
   "requirements": [
     "busylib[aiohttp]>=2.6.1,<3"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "zeroconf": [
     {
       "type": "_http._tcp.local.",
